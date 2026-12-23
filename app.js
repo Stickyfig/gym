@@ -72,34 +72,45 @@ function start(k){
 function show(){$('home').hidden=true;$('play').hidden=false;enter()}
 
 // ---- player ----
-const P=a=>a[0].toFixed(1)+' '+a[1].toFixed(1);
-let fig=null,seg=-1;
-function setFig(e){
-  if(fig&&fig.e===e)return;fig={e,keys:e.seq?e.keys.map(norm):null,total:e.seq?cyc(e):0};seg=-1;
-  $('fig').style.visibility=e.seq?'':'hidden';if(!e.seq)return;
-  $('fl').setAttribute('y1',e.floor);$('fl').setAttribute('y2',e.floor);$('eq').innerHTML=e.equip||'';$('view').textContent=e.view||'';
-  $('cb').style.display=e.cable||e.cableUp?'':'none';$('gp').style.display=e.cable||e.cableUp||e.grip?'':'none';
+let fig=null,drawn='',tipKey='';
+function setFig(e,mirror){
+  $('fig').style.visibility=e.seq?'':'hidden';drawn='';
+  if(!e.seq){fig=null;return}
+  if(!fig){fig=new Fig($('flip'))}
+  if(fig.e!==e)fig.set(e);
+  const vb=e.vb||'0 0 240 160',[x,,w]=vb.split(' ').map(Number);
+  $('svg').setAttribute('viewBox',vb);$('flip').setAttribute('transform',mirror?`translate(${2*x+w} 0) scale(-1 1)`:'');
 }
-function draw(ms){
-  const e=fig.e;if(!e.seq)return'';let t=ms%fig.total,i=0;while(t>e.seq[i][2]){t-=e.seq[i][2];i++}
-  const s=e.seq[i],f=t/s[2],u=s[0]===s[1]?0:e.lin?f:(1-Math.cos(Math.PI*f))/2;
-  if(!(s[0]===s[1]&&seg===i)){ // nothing moves during a hold, so don't redraw
-    const J=fk(lerp(fig.keys[s[0]],fig.keys[s[1]],u));
-    const back=J.mid?`M${P(J.hip)}Q${P(J.mid)} ${P(J.neck)}`:`M${P(J.hip)}L${P(J.neck)}`;
-    $('bd').setAttribute('d',`${back}M${P(J.neck)}L${P(J.elbow)}L${P(J.hand)}M${P(J.hip)}L${P(J.knee)}L${P(J.ankle)}L${P(J.toe)}`);
-    $('far').setAttribute('d',`M${P(J.neck)}L${P(J.elbowB)}L${P(J.handB)}M${P(J.hip)}L${P(J.kneeB)}L${P(J.ankleB)}L${P(J.toeB)}`);
-    $('hd').setAttribute('cx',J.head[0]);$('hd').setAttribute('cy',J.head[1]);
-    $('gp').setAttribute('cx',J.hand[0]);$('gp').setAttribute('cy',J.hand[1]);
-    const a=e.cable||[J.hand[0],0],c=$('cb');c.setAttribute('x1',a[0]);c.setAttribute('y1',a[1]);c.setAttribute('x2',J.hand[0]);c.setAttribute('y2',J.hand[1]);
-  }
-  seg=i;return(LAB[fig.e.id]||[])[i]||'';
+function tip(tone,text){const k=tone+text;if(k===tipKey)return;tipKey=k;const t=$('tip');t.className=tone;t.textContent=text;if(tone){const b=document.createElement('b');b.textContent=tone==='bad'?'\u2715':'\u2713';t.prepend(b)}}
+const ease=x=>(1-Math.cos(Math.PI*x))/2;
+// one moment of the movement itself; the part to watch stays green
+function move(ms,check){
+  const e=fig.e;let t=ms%cyc(e),i=0;while(t>e.seq[i][2]){t-=e.seq[i][2];i++}
+  const [a,b,len]=e.seq[i],still=a===b,k='m'+i+(check?check.yes:'');
+  if(!(still&&drawn===k)){fig.pose(fig.keys[a],fig.keys[b],still?0:e.lin?t/len:ease(t/len),check?.part,GOOD);drawn=still?k:''}
+  return(LAB[e.id]||[])[i]||'';
+}
+// before a set: each posture point wrong (red), corrected to right (green), then the whole move
+const WRONG=2200,FIX=600,RIGHT=2600;
+function lesson(ms){
+  const cs=fig.checks,one=WRONG+FIX+RIGHT,full=cyc(fig.e)*(fig.e.lin?3:1);let t=ms%(cs.length*one+full);
+  if(t>=cs.length*one){tip('','Now the whole move');move(t-cs.length*one);return}
+  const i=Math.floor(t/one),c=cs[i];t-=i*one;const bad=t<WRONG,fix=t<WRONG+FIX,k='c'+i+bad;
+  tip(bad?'bad':'good',bad?c.no:c.yes);
+  if(bad||!fix){if(drawn!==k){const p=bad?c.bad:c.good;fig.pose(p,p,0,c.part,bad?BAD:GOOD);drawn=k}}
+  else{fig.pose(c.bad,c.good,ease((t-WRONG)/FIX),c.part,GOOD);drawn=''}
+}
+function draw(s){
+  if(!fig){tip('','');return''}
+  if(s.kind!=='work'){lesson(st.el);return''}
+  const cs=fig.checks,c=cs.length?cs[Math.floor(st.el/(s.e.clock?8000:s.cycle))%cs.length]:null;
+  tip(c?'good':'',c?c.yes:'');return move(st.el,c);
 }
 for(const k in EX)EX[k].id=k;
 function enter(){
-  const s=steps[st.i],n=pick().items.length;lastSec=-1;setFig(s.e);
-  $('flip').setAttribute('transform',s.side===2?'translate(240 0) scale(-1 1)':'');
+  const s=steps[st.i],n=pick().items.length;lastSec=-1;setFig(s.e,s.side===2);
   $('nm').textContent=s.e.name;$('pos').textContent=(s.k+1)+' of '+n;
-  $('sub').textContent=[s.sets>1?s.word+' '+s.set+' of '+s.sets:'',s.side?(s.side===1?'first side':'other side'):'',s.kind==='ready'?label(s.it):''].filter(Boolean).join(' · ').replace(/^f/,'F').replace(/^o/,'O');
+  $('sub').textContent=[s.sets>1?s.word+' '+s.set+' of '+s.sets:'',s.side?(s.side===1?'first side':'other side'):'',s.kind==='ready'?label(s.it):'',s.e.view||''].filter(Boolean).join(' · ').replace(/^f/,'F').replace(/^o/,'O');
   $('cues').replaceChildren(...[s.it.note,...s.e.cues].filter(Boolean).slice(0,4).map(c=>{const li=document.createElement('li');li.textContent=c;return li}));
   const cu=$('cues');while(cu.childElementCount>1&&cu.scrollHeight>cu.clientHeight)cu.lastChild.remove(); // whole lines only
   $('prog').replaceChildren(...pick().items.map((_,k)=>{const x=document.createElement('i');x.className=k<s.k?'d':k===s.k?'c':'';return x}));
@@ -109,8 +120,8 @@ function sync(){$('pp').textContent=st.paused?'Resume':'Pause'}
 function big(a,b){const n=$('num'),k=a+'|'+b;if(n.dataset.k===k)return;n.dataset.k=k;n.textContent=a;if(b){const m=document.createElement('small');m.textContent=b;n.append(m)}}
 function paint(){
   const s=steps[st.i],left=(s.dur-st.el)/1000,work=s.kind==='work';
-  // before a set the figure previews the move; during it, it sets the pace
-  const phase=draw(st.el);
+  // before a set the figure teaches the posture; during it, it sets the pace
+  const phase=draw(s);
   let head=st.paused?'Paused':st.cd>0?'Starting again':work?phase||(s.e.clock?'Keep going':'Go'):{ready:'Get set up',rest:'Rest',switch:'Switch sides'}[s.kind];
   if($('ph').textContent!==head)$('ph').textContent=head;
   if(st.cd>0)big(Math.ceil(st.cd/1000),'');
@@ -189,11 +200,13 @@ $('snd').onclick=()=>{sound=!sound;store.set('sound',sound);audio();home();setTi
 // ---- plan: use the saved copy at once, then fetch the newest ----
 async function refresh(){
   if(window.PLAN)return;
-  try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const p=await r.json();if(!Array.isArray(p.days))return;const changed=JSON.stringify(p)!==JSON.stringify(plan);plan=p;store.set('plan',p);
-    // tonight's plan can use a drawing this saved copy doesn't have yet: fetch it and reload once
-    if(!st&&!sessionStorage.fresh&&p.days.some(d=>[...(d.items||[]),...(d.planB?.items||[])].some(i=>!EX[i.ex]&&!i.name))){sessionStorage.fresh=1;await fetch('exercises.js?fresh='+Date.now());return location.reload()}
-    if(!st&&(changed||!day||day.date!==iso(new Date())))home()}catch(e){}
+  try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const p=await r.json();if(!Array.isArray(p.days))return;const changed=JSON.stringify(p)!==JSON.stringify(plan);plan=p;store.set('plan',p);if(!st&&(changed||!day||day.date!==iso(new Date())))home()}catch(e){}
 }
 if(!restore())home();
 refresh();requestAnimationFrame(frame);
-if('serviceWorker'in navigator&&!window.PLAN)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&!window.PLAN){
+  const sw=navigator.serviceWorker,had=!!sw.controller;
+  // a new version arrives as one set of files; switch to it at once unless a session is running
+  sw.addEventListener('controllerchange',()=>{if(had&&!st)location.reload()});
+  sw.register('sw.js').then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+}

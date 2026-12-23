@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:dark;--bg:#000;--ink:#f2f2ee;--mute:#a3a39d;--far:#5b5e61;--eq:#3c4044;--eqf:#15181a;--line:#26292b;--acc:#ff6a33}
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2ee;--mute:#a3a39d;--far:#686c70;--eq:#4a4f54;--eqf:#15181a;--line:#26292b;--acc:#ff6a33}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);overscroll-behavior:none}
@@ -29,15 +29,18 @@ h1,h2,p,ol,ul{margin:0;padding:0}
 #go{grid-column:1/-1;min-height:64px;font-size:20px}
 #bar button:only-of-type{grid-column:1/-1}
 #play{position:fixed;inset:0;max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 20px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;touch-action:none}
+#play{--acc:#8fb8d8}#play .pri{background:var(--ink);border-color:var(--ink)}
 #prog{display:flex;gap:4px;height:4px;margin-bottom:6px}
 #prog i{flex:1;background:var(--eq);border-radius:2px}#prog i.d{background:var(--ink)}#prog i.c{background:var(--acc)}
 #top{display:flex;justify-content:space-between;align-items:center;color:var(--mute)}
 #top button{border:0;min-height:44px;padding:0 0 0 16px;color:var(--mute)}
 #nm{font-size:28px;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
 #sub{color:var(--mute);min-height:25px}
+#tip{display:flex;align-items:center;gap:9px;font-weight:650;font-size:20px;line-height:1.2;min-height:34px;margin-top:8px}
+#tip b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#000;font-size:16px;line-height:1}
+#tip.bad{color:#ff5a52}#tip.bad b{background:#ff5a52}#tip.good{color:#3ddc84}#tip.good b{background:#3ddc84}
 #fig{flex:1 1 0;min-height:120px;position:relative}
 #fig svg{position:absolute;inset:0;width:100%;height:100%}
-#view{position:absolute;left:0;top:4px;font-size:15px;color:var(--mute)}
 #ph{color:var(--acc);font-weight:600;font-size:20px;min-height:29px}
 #num{font-size:84px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px}
 #num small{font-size:24px;font-weight:500;color:var(--mute);letter-spacing:0}
@@ -45,17 +48,24 @@ h1,h2,p,ol,ul{margin:0;padding:0}
 #ctl{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:10px}
 #ctl button{min-height:60px;padding:0 6px}
 @media(max-height:700px){#num{font-size:64px}#cues{height:92px;font-size:15px}}
-.body{stroke:var(--ink);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.farl{stroke:var(--far);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.eq{stroke:var(--eq);stroke-width:3;fill:var(--eqf);stroke-linecap:round}
-.fl{stroke:var(--eq);stroke-width:2}.cb{stroke:var(--acc);stroke-width:1.6}.gp{fill:var(--acc)}.hdc{fill:var(--ink)}
+.near{stroke:var(--ink);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.torso{stroke:var(--ink);stroke-width:15;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.head{fill:var(--ink)}
+.far{stroke:var(--far);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.halo{stroke:#000;stroke-width:12.5;stroke-linecap:butt;stroke-linejoin:round;fill:none}
+.eq{stroke:var(--eq);stroke-width:3;fill:var(--eqf);stroke-linecap:round;stroke-linejoin:round}
+.fl{stroke:var(--eq);stroke-width:2}.mat{fill:#14181b;stroke:var(--eq);stroke-width:1.5}
+.cb{stroke:#8fb8d8;stroke-width:1.8}.gp{fill:#8fb8d8}
+.mk{stroke-width:8;stroke-linecap:round;stroke-linejoin:round;fill:none}.mr{fill:none;stroke-width:2.5}
+.tr{fill:none;stroke:#8fb8d8;stroke-width:1.8;stroke-dasharray:.1 5;stroke-linecap:round}
 </style></head><body>
 <main id="home"><h1 id="ttl"></h1><p id="meta" class="mute"></p><ol id="list"></ol>
 <div id="bar"><button id="go" class="pri"></button><button id="alt"></button><button id="snd"></button></div></main>
 <main id="play" hidden>
 <div id="prog"></div><div id="top"><span id="pos"></span><button id="quit">List</button></div>
 <h2 id="nm"></h2><p id="sub"></p>
-<div id="fig"><svg viewBox="0 0 240 160" aria-hidden="true"><g id="flip"><line class="fl" id="fl" x1="0" x2="240"/><g class="eq" id="eq"></g><line class="cb" id="cb"/><path class="farl" id="far"/><path class="body" id="bd"/><circle class="hdc" r="9" id="hd"/><circle class="gp" r="3.2" id="gp"/></g></svg><span id="view"></span></div>
+<p id="tip"></p>
+<div id="fig"><svg id="svg" aria-hidden="true"><g id="flip"></g></svg></div>
 <p id="ph"></p><div id="num"></div><ul id="cues"></ul>
 <div id="ctl"><button id="prev">Back</button><button id="pp" class="pri">Pause</button><button id="next">Next</button></div>
 </main>
