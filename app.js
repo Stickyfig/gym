@@ -189,7 +189,10 @@ $('snd').onclick=()=>{sound=!sound;store.set('sound',sound);audio();home();setTi
 // ---- plan: use the saved copy at once, then fetch the newest ----
 async function refresh(){
   if(window.PLAN)return;
-  try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const p=await r.json();if(!Array.isArray(p.days))return;const changed=JSON.stringify(p)!==JSON.stringify(plan);plan=p;store.set('plan',p);if(!st&&(changed||!day||day.date!==iso(new Date())))home()}catch(e){}
+  try{const r=await fetch('plan.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const p=await r.json();if(!Array.isArray(p.days))return;const changed=JSON.stringify(p)!==JSON.stringify(plan);plan=p;store.set('plan',p);
+    // tonight's plan can use a drawing this saved copy doesn't have yet: fetch it and reload once
+    if(!st&&!sessionStorage.fresh&&p.days.some(d=>[...(d.items||[]),...(d.planB?.items||[])].some(i=>!EX[i.ex]&&!i.name))){sessionStorage.fresh=1;await fetch('exercises.js?fresh='+Date.now());return location.reload()}
+    if(!st&&(changed||!day||day.date!==iso(new Date())))home()}catch(e){}
 }
 if(!restore())home();
 refresh();requestAnimationFrame(frame);
