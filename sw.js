@@ -1,6 +1,6 @@
 // The app opens from a saved copy. publish.py changes the name below whenever a file changes,
 // so a new version is always saved as one complete set, never half old and half new.
-const C='gym-ec5069b811',FILES=['./','index.html','app.js','exercises.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='gym-cf63968712',FILES=['./','index.html','app.js','exercises.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('gym-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

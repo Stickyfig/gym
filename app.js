@@ -15,7 +15,7 @@ function compile(ses){
     const e=lib(it),sets=it.sets||1,sides=it.side&&!e.alt?2:1;
     const base={it,e,k,sets:rounds>1?rounds:sets,word:rounds>1?'Round':'Set'};
     const first=!out.length;
-    out.push({...base,kind:'ready',set:rounds>1?r+1:1,dur:(it.setup??(first?10:rounds>1?20:60))*1000});
+    out.push({...base,kind:'ready',set:rounds>1?r+1:1,dur:(it.setup??(first||e.clock&&out[out.length-1].e.clock?10:rounds>1?20:60))*1000});
     for(let s=0;s<sets;s++){
       if(s)out.push({...base,kind:'rest',set:s+1,dur:(it.rest??75)*1000});
       for(let d=0;d<sides;d++){
